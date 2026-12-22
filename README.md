@@ -41,8 +41,12 @@ KEOH_CATALOG_URL=http://127.0.0.1:4321 make dev
 
 ## Activar auto-actualización del Launcher (`tauri-plugin-updater`)
 
-El plugin ya está registrado en el backend, pero `tauri.conf.json` no incluye todavía una clave de firma ni endpoint ficticios:
+La integración completa ya está preparada: endpoint en `src-tauri/tauri.conf.json`, comandos Rust (`check_launcher_update`, `install_launcher_update`, `restart_launcher`), banner/progreso en la interfaz Angular y firma + generación automática de `latest.json` en `.github/workflows/release.yml`.
+
+Solo falta configurar las claves de firma de producción:
 
 1. Genera el par de claves de Tauri: `pnpm tauri signer generate -w ~/.tauri/keoh-gamesuite.key`
-2. Añade el bloque `plugins.updater` con `pubkey` y `endpoints` en `src-tauri/tauri.conf.json`.
-3. Publica releases firmados con `TAURI_SIGNING_PRIVATE_KEY` en GitHub Actions.
+2. Copia el contenido de `~/.tauri/keoh-gamesuite.key.pub` en `plugins.updater.pubkey` dentro de `src-tauri/tauri.conf.json`.
+3. Añade el contenido de `~/.tauri/keoh-gamesuite.key` como secret `TAURI_SIGNING_PRIVATE_KEY` en GitHub Actions de `KeoH/launcher` (y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si protegiste la clave con contraseña).
+
+Mientras `plugins.updater.pubkey` permanezca vacío, el launcher funciona con normalidad sin registrar el plugin de actualización y `release.yml` genera instaladores sin firmar (con aviso).

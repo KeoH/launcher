@@ -1,0 +1,34 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default permissions for KeoH Game Suite Launcher",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-start-dragging",
+    "core:window:allow-is-maximized",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "dialog:allow-open",
+    "autostart:allow-enable",
+    "autostart:allow-disable",
+    "autostart:allow-is-enabled",
+    "notification:default",
+    "updater:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://www.paypal.com/donate/**" },
+        { "url": "https://paypal.me/**" },
+        { "url": "https://ko-fi.com/**" },
+        { "url": "https://github.com/sponsors/**" },
+        { "url": "https://github.com/KeoH/**" },
+        { "url": "https://keoh.github.io/suite-catalog/**" }
+      ]
+    }
+  ]
+}
