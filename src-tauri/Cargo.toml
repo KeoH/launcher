@@ -1,6 +1,6 @@
 [package]
 name = "keoh-game-suite-launcher"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "KeoH Game Suite Launcher — Portable app manager for Spritarium, Animatron, Celari and Divyr"
 authors = ["KeoH"]
