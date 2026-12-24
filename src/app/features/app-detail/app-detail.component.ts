@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LauncherStore } from '../../core/state/launcher.store';
 import { formatBytes } from '../../core/utils/semver';
 
@@ -12,7 +13,7 @@ import { formatBytes } from '../../core/utils/semver';
           class="inline-flex items-center gap-1.5 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] mb-5 transition-colors"
           (click)="store.closeDetail()"
         >
-          ← Volver a la biblioteca
+          {{ i18n.t('detail.backToLibrary') }}
         </button>
 
         <div class="p-6 rounded-[var(--radius-lg)] bg-[var(--bg-panel)] border border-[var(--border-subtle)]">
@@ -31,11 +32,11 @@ import { formatBytes } from '../../core/utils/semver';
                   {{ vm.app.name }}
                 </h1>
                 <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                  {{ vm.app.category }}
+                  {{ vm.category }}
                 </span>
               </div>
               <p class="text-[14px] text-[var(--text-secondary)] mt-1">
-                {{ vm.app.tagline }}
+                {{ vm.tagline }}
               </p>
 
               <div class="flex flex-wrap items-center gap-2.5 mt-4">
@@ -45,7 +46,7 @@ import { formatBytes } from '../../core/utils/semver';
                     class="px-4 py-2 rounded-[var(--radius-sm)] text-[12px] font-semibold bg-[var(--emerald-dim)] text-[var(--emerald)] border border-[var(--emerald-border)] hover:bg-emerald-400/25 transition-colors"
                     (click)="store.launch(vm.app.id)"
                   >
-                    Abrir
+                    {{ i18n.t('detail.open') }}
                   </button>
                 } @else if (vm.state.kind === 'update_available') {
                   <button
@@ -53,7 +54,7 @@ import { formatBytes } from '../../core/utils/semver';
                     class="px-4 py-2 rounded-[var(--radius-sm)] text-[12px] font-semibold bg-[var(--amber)] text-[#0b0e14] hover:bg-amber-400 transition-colors"
                     (click)="store.installOrUpdate(vm.app.id)"
                   >
-                    Actualizar a v{{ vm.state.latestVersion }}
+                    {{ i18n.t('detail.updateTo', { version: vm.state.latestVersion }) }}
                   </button>
                 } @else if (vm.state.kind === 'busy') {
                   <button
@@ -61,7 +62,7 @@ import { formatBytes } from '../../core/utils/semver';
                     class="px-4 py-2 rounded-[var(--radius-sm)] text-[12px] font-semibold bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)]"
                     (click)="store.cancelTask(vm.app.id)"
                   >
-                    Cancelar
+                    {{ i18n.t('detail.cancel') }}
                   </button>
                 } @else {
                   <button
@@ -70,7 +71,7 @@ import { formatBytes } from '../../core/utils/semver';
                     [disabled]="!vm.artifact"
                     (click)="store.installOrUpdate(vm.app.id)"
                   >
-                    Instalar v{{ vm.app.latest_version }}
+                    {{ i18n.t('detail.installVersion', { version: vm.app.latest_version }) }}
                   </button>
                 }
 
@@ -79,7 +80,7 @@ import { formatBytes } from '../../core/utils/semver';
                   class="px-3.5 py-2 rounded-[var(--radius-sm)] text-[12px] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
                   (click)="store.openExternalUrl(vm.app.changelog_url)"
                 >
-                  Notas de versión ↗
+                  {{ i18n.t('detail.releaseNotes') }}
                 </button>
 
                 @if (vm.installed) {
@@ -88,14 +89,14 @@ import { formatBytes } from '../../core/utils/semver';
                     class="px-3.5 py-2 rounded-[var(--radius-sm)] text-[12px] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
                     (click)="store.openFolder(vm.app.id)"
                   >
-                    Abrir carpeta
+                    {{ i18n.t('detail.openFolder') }}
                   </button>
                   <button
                     type="button"
                     class="px-3.5 py-2 rounded-[var(--radius-sm)] text-[12px] text-[var(--danger)] hover:bg-[var(--danger-dim)] border border-[var(--danger-border)] transition-colors"
                     (click)="store.requestUninstall(vm.app)"
                   >
-                    Desinstalar
+                    {{ i18n.t('detail.uninstall') }}
                   </button>
                 }
               </div>
@@ -104,34 +105,34 @@ import { formatBytes } from '../../core/utils/semver';
 
           <section class="pt-5 border-t border-[var(--border-subtle)]">
             <h2 class="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-              Descripción
+              {{ i18n.t('detail.descriptionTitle') }}
             </h2>
             <p class="text-[13px] text-[var(--text-secondary)] leading-relaxed">
-              {{ vm.app.description }}
+              {{ vm.description }}
             </p>
           </section>
 
           <dl class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6 pt-5 border-t border-[var(--border-subtle)] text-[12px]">
             <div class="p-3 rounded-[var(--radius-sm)] bg-[var(--bg-app)] border border-[var(--border-subtle)]">
-              <dt class="text-[11px] text-[var(--text-muted)]">Última versión</dt>
+              <dt class="text-[11px] text-[var(--text-muted)]">{{ i18n.t('detail.latestVersion') }}</dt>
               <dd class="font-mono text-[var(--text-primary)] mt-0.5">v{{ vm.app.latest_version }}</dd>
             </div>
             <div class="p-3 rounded-[var(--radius-sm)] bg-[var(--bg-app)] border border-[var(--border-subtle)]">
-              <dt class="text-[11px] text-[var(--text-muted)]">Versión instalada</dt>
+              <dt class="text-[11px] text-[var(--text-muted)]">{{ i18n.t('detail.installedVersion') }}</dt>
               <dd class="font-mono text-[var(--text-primary)] mt-0.5">
-                {{ vm.installed ? 'v' + vm.installed.version : 'No instalada' }}
+                {{ vm.installed ? 'v' + vm.installed.version : i18n.t('detail.notInstalled') }}
               </dd>
             </div>
             <div class="p-3 rounded-[var(--radius-sm)] bg-[var(--bg-app)] border border-[var(--border-subtle)]">
-              <dt class="text-[11px] text-[var(--text-muted)]">Formato de artefacto</dt>
+              <dt class="text-[11px] text-[var(--text-muted)]">{{ i18n.t('detail.artifactFormat') }}</dt>
               <dd class="font-mono text-[var(--text-primary)] mt-0.5">
-                {{ vm.artifact ? vm.artifact.format + ' · ' + vm.artifact.executable : 'No disponible' }}
+                {{ vm.artifact ? vm.artifact.format + ' · ' + vm.artifact.executable : i18n.t('detail.unavailable') }}
               </dd>
             </div>
             <div class="p-3 rounded-[var(--radius-sm)] bg-[var(--bg-app)] border border-[var(--border-subtle)]">
-              <dt class="text-[11px] text-[var(--text-muted)]">Tamaño estimado</dt>
+              <dt class="text-[11px] text-[var(--text-muted)]">{{ i18n.t('detail.estimatedSize') }}</dt>
               <dd class="font-mono text-[var(--text-primary)] mt-0.5">
-                {{ vm.artifact && vm.artifact.size_bytes > 0 ? formatBytes(vm.artifact.size_bytes) : 'Pendiente de release' }}
+                {{ vm.artifact && vm.artifact.size_bytes > 0 ? formatBytes(vm.artifact.size_bytes) : i18n.t('detail.pendingRelease') }}
               </dd>
             </div>
           </dl>
@@ -142,5 +143,6 @@ import { formatBytes } from '../../core/utils/semver';
 })
 export class AppDetailComponent {
   protected readonly store = inject(LauncherStore);
+  protected readonly i18n = inject(I18nService);
   protected readonly formatBytes = formatBytes;
 }

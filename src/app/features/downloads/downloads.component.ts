@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import type { InstallProgressEvent } from '../../core/models/launcher.models';
 import { LauncherStore } from '../../core/state/launcher.store';
 import { formatBytes, formatSpeed } from '../../core/utils/semver';
@@ -8,15 +9,15 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
   template: `
     <div class="p-6 max-w-4xl mx-auto">
       <h1 class="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
-        Descargas y tareas
+        {{ i18n.t('downloads.title') }}
       </h1>
       <p class="text-[12px] text-[var(--text-secondary)] mt-0.5 mb-6">
-        Estado en tiempo real de las descargas verificadas por SHA-256 e instalaciones atómicas.
+        {{ i18n.t('downloads.subtitle') }}
       </p>
 
       @if (store.activeTasksList().length === 0) {
         <div class="p-10 text-center rounded-[var(--radius-lg)] bg-[var(--bg-panel)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-          No hay tareas activas ni errores pendientes.
+          {{ i18n.t('downloads.emptyState') }}
         </div>
       } @else {
         <div class="flex flex-col gap-3">
@@ -53,7 +54,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                     class="px-3 py-1.5 rounded-[var(--radius-sm)] text-[12px] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)]"
                     (click)="store.cancelTask(item.app.id)"
                   >
-                    Cancelar
+                    {{ i18n.t('downloads.cancel') }}
                   </button>
                 } @else if (item.error) {
                   <div class="flex items-center gap-2">
@@ -62,14 +63,14 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       class="px-3 py-1.5 rounded-[var(--radius-sm)] text-[12px] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-strong)]"
                       (click)="store.installOrUpdate(item.app.id)"
                     >
-                      {{ item.error.canRetryInstallOnly ? 'Reintentar instalación' : 'Reintentar' }}
+                      {{ item.error.canRetryInstallOnly ? i18n.t('downloads.retryInstall') : i18n.t('downloads.retry') }}
                     </button>
                     <button
                       type="button"
                       class="px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       (click)="store.clearError(item.app.id)"
                     >
-                      Descartar
+                      {{ i18n.t('downloads.dismiss') }}
                     </button>
                   </div>
                 }
@@ -83,21 +84,22 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
 })
 export class DownloadsComponent {
   protected readonly store = inject(LauncherStore);
+  protected readonly i18n = inject(I18nService);
 
   protected describe(event: InstallProgressEvent): string {
     switch (event.stage) {
       case 'downloading':
         return `${formatBytes(event.received)} / ${event.total > 0 ? formatBytes(event.total) : '?'} (${formatSpeed(event.bytes_per_sec)})`;
       case 'verifying':
-        return 'Verificando firma SHA-256…';
+        return this.i18n.t('downloads.stageVerifying');
       case 'extracting':
-        return 'Extrayendo en staging…';
+        return this.i18n.t('downloads.stageExtracting');
       case 'creating_shortcuts':
-        return 'Creando accesos directos…';
+        return this.i18n.t('downloads.stageShortcuts');
       case 'completed':
-        return `Instalado v${event.version}`;
+        return this.i18n.t('downloads.stageInstalled', { version: event.version });
       case 'failed':
-        return 'Error';
+        return this.i18n.t('downloads.stageFailed');
     }
   }
 }

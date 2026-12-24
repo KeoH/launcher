@@ -19,12 +19,19 @@ export interface ArtifactMeta {
   executable: string;
 }
 
+export interface CatalogAppLocale {
+  tagline?: string;
+  description?: string;
+  category?: string;
+}
+
 export interface CatalogApp {
   id: string;
   name: string;
   tagline: string;
   description: string;
   category: string;
+  i18n?: Record<string, CatalogAppLocale>;
   latest_version: string;
   min_launcher_version: string;
   changelog_url: string;
@@ -118,6 +125,9 @@ export type AppViewState =
 
 export interface AppCardViewModel {
   app: CatalogApp;
+  tagline: string;
+  description: string;
+  category: string;
   iconSrc: string | null;
   artifact: ArtifactMeta | null;
   state: AppViewState;

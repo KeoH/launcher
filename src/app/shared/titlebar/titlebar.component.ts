@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import { LauncherIpcService } from '../../core/ipc/launcher-ipc.service';
 import { LauncherStore } from '../../core/state/launcher.store';
 
@@ -21,7 +22,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
         }
         @if (store.isOffline()) {
           <span class="text-[11px] px-2 py-0.5 rounded-full bg-[var(--amber-dim)] text-[var(--amber)] border border-[var(--amber-border)] pointer-events-none">
-            Modo offline
+            {{ i18n.t('titlebar.offlineMode') }}
           </span>
         }
       </div>
@@ -30,7 +31,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
         <div class="flex items-center gap-1">
           <button
             type="button"
-            aria-label="Minimizar ventana"
+            [attr.aria-label]="i18n.t('titlebar.minimize')"
             class="w-7 h-7 rounded flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors"
             (click)="ipc.minimizeWindow()"
           >
@@ -40,7 +41,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
           </button>
           <button
             type="button"
-            aria-label="Maximizar o restaurar ventana"
+            [attr.aria-label]="i18n.t('titlebar.maximize')"
             class="w-7 h-7 rounded flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] transition-colors"
             (click)="ipc.toggleMaximizeWindow()"
           >
@@ -50,7 +51,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
           </button>
           <button
             type="button"
-            aria-label="Cerrar o enviar a la bandeja"
+            [attr.aria-label]="i18n.t('titlebar.close')"
             class="w-7 h-7 rounded flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--danger-dim)] hover:text-[var(--danger)] transition-colors"
             (click)="ipc.closeWindow()"
           >
@@ -66,4 +67,5 @@ import { LauncherStore } from '../../core/state/launcher.store';
 export class TitlebarComponent {
   protected readonly ipc = inject(LauncherIpcService);
   protected readonly store = inject(LauncherStore);
+  protected readonly i18n = inject(I18nService);
 }

@@ -1,4 +1,5 @@
 import { Component, inject, input } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import type { FundingLink } from '../../core/models/launcher.models';
 import { LauncherStore } from '../../core/state/launcher.store';
 
@@ -20,7 +21,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
             stroke-linejoin="round"
           />
         </svg>
-        <span class="truncate">Apoyar el proyecto</span>
+        <span class="truncate">{{ i18n.t('funding.supportProject') }}</span>
       </button>
     } @else if (links.length > 1) {
       <button
@@ -36,7 +37,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
             stroke-linejoin="round"
           />
         </svg>
-        <span class="truncate">Apoyar el proyecto</span>
+        <span class="truncate">{{ i18n.t('funding.supportProject') }}</span>
       </button>
 
       <div
@@ -45,10 +46,10 @@ import { LauncherStore } from '../../core/state/launcher.store';
         class="suite-popover suite-popover--top w-72 p-3"
       >
         <p class="text-[12px] font-semibold text-[var(--text-primary)] mb-1">
-          Apoya KeoH Game Suite
+          {{ i18n.t('funding.supportSuite') }}
         </p>
         <p class="text-[11px] text-[var(--text-secondary)] mb-3 leading-relaxed">
-          Todas las apps son gratuitas y sin anuncios. Si te resultan útiles, puedes apoyar su desarrollo:
+          {{ i18n.t('funding.description') }}
         </p>
         <div class="flex flex-col gap-1.5">
           @for (link of links; track link.url) {
@@ -69,6 +70,7 @@ import { LauncherStore } from '../../core/state/launcher.store';
 export class FundingButtonComponent {
   readonly popoverId = input('suite-funding-popover');
   protected readonly store = inject(LauncherStore);
+  protected readonly i18n = inject(I18nService);
 
   protected openLink(link: FundingLink): void {
     void this.store.openFundingLink(link);
