@@ -87,7 +87,8 @@ fn ensure_linux_desktop_entry() {
         "[Desktop Entry]\n\
          Type=Application\n\
          Name=KeoH Game Suite\n\
-         Comment=Launcher para KeoH Game Suite\n\
+         Comment=Launcher for KeoH Game Suite\n\
+         Comment[es]=Launcher para KeoH Game Suite\n\
          Exec=\"{exe_escaped}\"\n\
          Icon={}\n\
          Terminal=false\n\
@@ -428,11 +429,14 @@ async fn get_settings(state: State<'_, AppState>) -> Result<LauncherConfig, Laun
 
 #[tauri::command]
 async fn update_settings(
-    new_config: LauncherConfig,
+    mut new_config: LauncherConfig,
+    app_handle: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<LauncherConfig, LauncherError> {
+    new_config.language = models::normalize_language(&new_config.language).to_string();
     config::save_config(&state.data_dir, &new_config)?;
     *state.config.lock().unwrap() = new_config.clone();
+    tray::rebuild_tray_menu(&app_handle);
     Ok(new_config)
 }
 

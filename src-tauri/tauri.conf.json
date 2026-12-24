@@ -60,7 +60,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc3ODMxRTUzNjUxQjRFREIKUldUYlRodGxVeDZEZHdiUXhFZjBHS2tpNm9lM1dlM2ZPN0VmeVl0cHVNYkJvcDhtR1FFVGMwSjgK",
       "endpoints": [
         "https://github.com/KeoH/launcher/releases/latest/download/latest.json"
       ]

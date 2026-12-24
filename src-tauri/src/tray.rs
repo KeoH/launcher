@@ -1,5 +1,6 @@
 use crate::AppState;
 use crate::installer::current_installer;
+use crate::models::normalize_language;
 use std::path::Path;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -7,10 +8,37 @@ use tauri::{AppHandle, Emitter, Manager};
 
 pub const TRAY_ID: &str = "keoh-gamesuite-tray";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrayLabels {
+    pub open_suite: &'static str,
+    pub open_app_prefix: &'static str,
+    pub check_updates: &'static str,
+    pub quit: &'static str,
+}
+
+pub fn tray_labels(lang: &str) -> TrayLabels {
+    match normalize_language(lang) {
+        "es" => TrayLabels {
+            open_suite: "Abrir KeoH Game Suite",
+            open_app_prefix: "Abrir",
+            check_updates: "Buscar actualizaciones",
+            quit: "Salir",
+        },
+        _ => TrayLabels {
+            open_suite: "Open KeoH Game Suite",
+            open_app_prefix: "Open",
+            check_updates: "Check for updates",
+            quit: "Quit",
+        },
+    }
+}
+
 pub fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::new(app)?;
+    let lang = app.state::<AppState>().config.lock().unwrap().language.clone();
+    let labels = tray_labels(&lang);
 
-    let open_item = MenuItem::with_id(app, "tray_open", "Abrir KeoH Game Suite", true, None::<&str>)?;
+    let open_item = MenuItem::with_id(app, "tray_open", labels.open_suite, true, None::<&str>)?;
     menu.append(&open_item)?;
 
     let installed_apps: Vec<(String, String)> = {
@@ -39,7 +67,7 @@ pub fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
             let item = MenuItem::with_id(
                 app,
                 format!("launch:{app_id}"),
-                format!("Abrir {name}"),
+                format!("{} {name}", labels.open_app_prefix),
                 true,
                 None::<&str>,
             )?;
@@ -49,8 +77,8 @@ pub fn build_tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
 
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     let refresh_item =
-        MenuItem::with_id(app, "tray_refresh", "Buscar actualizaciones", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "tray_quit", "Salir", true, None::<&str>)?;
+        MenuItem::with_id(app, "tray_refresh", labels.check_updates, true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "tray_quit", labels.quit, true, None::<&str>)?;
     menu.append(&refresh_item)?;
     menu.append(&quit_item)?;
 
@@ -117,5 +145,27 @@ pub fn rebuild_tray_menu(app: &AppHandle) {
         && let Ok(menu) = build_tray_menu(app)
     {
         let _ = tray.set_menu(Some(menu));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tray_labels;
+
+    #[test]
+    fn tray_labels_returns_localized_strings_with_english_fallback() {
+        let en = tray_labels("en");
+        assert_eq!(en.open_suite, "Open KeoH Game Suite");
+        assert_eq!(en.open_app_prefix, "Open");
+        assert_eq!(en.check_updates, "Check for updates");
+        assert_eq!(en.quit, "Quit");
+
+        let es = tray_labels("es");
+        assert_eq!(es.open_suite, "Abrir KeoH Game Suite");
+        assert_eq!(es.open_app_prefix, "Abrir");
+        assert_eq!(es.check_updates, "Buscar actualizaciones");
+        assert_eq!(es.quit, "Salir");
+
+        assert_eq!(tray_labels("de"), en);
     }
 }

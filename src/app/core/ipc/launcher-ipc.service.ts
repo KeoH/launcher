@@ -5,6 +5,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window';
 import { disable as disableAutostart, enable as enableAutostart } from '@tauri-apps/plugin-autostart';
 import { open as openDialog } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { LANGUAGE_STORAGE_KEY, normalizeLanguage } from '../i18n/i18n.service';
 import type {
   CacheStats,
   CatalogFetchResult,
@@ -32,10 +33,18 @@ const MOCK_CATALOG_RESULT: CatalogFetchResult = {
       {
         id: 'spritarium',
         name: 'Spritarium',
-        tagline: 'Estudio de pixel art y animación de sprites',
+        tagline: 'Pixel art and sprite animation studio',
         description:
-          'Pixel art y animación por fotogramas con capas no destructivas, timeline matricial, hitboxes, sockets, 9-slice, Sprite Sheets + JSON y servidor MCP.',
-        category: 'Arte 2D',
+          'Frame-by-frame pixel art and animation with non-destructive layers, matrix timeline, hitboxes, sockets, 9-slice, Sprite Sheets + JSON export, and an MCP server.',
+        category: '2D Art',
+        i18n: {
+          es: {
+            tagline: 'Estudio de pixel art y animación de sprites',
+            description:
+              'Pixel art y animación por fotogramas con capas no destructivas, timeline matricial, hitboxes, sockets, 9-slice, Sprite Sheets + JSON y servidor MCP.',
+            category: 'Arte 2D',
+          },
+        },
         latest_version: '0.1.0',
         min_launcher_version: '0.1.0',
         changelog_url: 'https://github.com/KeoH/Spritarium/releases',
@@ -54,10 +63,18 @@ const MOCK_CATALOG_RESULT: CatalogFetchResult = {
       {
         id: 'animatron',
         name: 'Animatron',
-        tagline: 'Editor de animación esquelética 2D',
+        tagline: '2D skeletal animation editor',
         description:
-          'Animación cutout y mesh para videojuegos con núcleo Rust compilado a WebAssembly zero-copy y WebGL2.',
-        category: 'Animación 2D',
+          'Cutout and mesh animation for games with a Rust core compiled to zero-copy WebAssembly and WebGL2.',
+        category: '2D Animation',
+        i18n: {
+          es: {
+            tagline: 'Editor de animación esquelética 2D',
+            description:
+              'Animación cutout y mesh para videojuegos con núcleo Rust compilado a WebAssembly zero-copy y WebGL2.',
+            category: 'Animación 2D',
+          },
+        },
         latest_version: '0.1.0',
         min_launcher_version: '0.1.0',
         changelog_url: 'https://github.com/KeoH/Animatron/releases',
@@ -76,10 +93,18 @@ const MOCK_CATALOG_RESULT: CatalogFetchResult = {
       {
         id: 'celari',
         name: 'Celari',
-        tagline: 'Estudio de animación vectorial 2D',
+        tagline: '2D vector animation studio',
         description:
-          'Herramientas vectoriales Bézier, timeline con keyframes, interpolaciones clásicas, audio y CLI/MCP headless escrito en Rust con vello.',
-        category: 'Animación Vectorial',
+          'Bézier vector tools, keyframe timeline, classic tweens, audio sync, and a headless CLI/MCP written in Rust with vello.',
+        category: 'Vector Animation',
+        i18n: {
+          es: {
+            tagline: 'Estudio de animación vectorial 2D',
+            description:
+              'Herramientas vectoriales Bézier, timeline con keyframes, interpolaciones clásicas, audio y CLI/MCP headless escrito en Rust con vello.',
+            category: 'Animación Vectorial',
+          },
+        },
         latest_version: '0.1.0',
         min_launcher_version: '0.1.0',
         changelog_url: 'https://github.com/KeoH/celari/releases',
@@ -98,10 +123,18 @@ const MOCK_CATALOG_RESULT: CatalogFetchResult = {
       {
         id: 'divyr',
         name: 'Divyr Studio',
-        tagline: 'Motor 2D/2.5D/3D e IDE inspirado en DIV',
+        tagline: 'DIV-inspired 2D/2.5D/3D engine & IDE',
         description:
-          'Runtime Python 3.12+ con Raylib y físicas Pymunk/Rapier3D junto a un IDE nativo en Rust (egui) con editor FPG, pixel art, tilemaps e inspector IPC.',
-        category: 'Motor e IDE',
+          'Python 3.12+ runtime with Raylib and Pymunk/Rapier3D physics paired with a native Rust IDE (egui) featuring an FPG editor, pixel art, tilemaps, and an IPC inspector.',
+        category: 'Engine & IDE',
+        i18n: {
+          es: {
+            tagline: 'Motor 2D/2.5D/3D e IDE inspirado en DIV',
+            description:
+              'Runtime Python 3.12+ con Raylib y físicas Pymunk/Rapier3D junto a un IDE nativo en Rust (egui) con editor FPG, pixel art, tilemaps e inspector IPC.',
+            category: 'Motor e IDE',
+          },
+        },
         latest_version: '0.11.1',
         min_launcher_version: '0.1.0',
         changelog_url: 'https://github.com/KeoH',
@@ -146,7 +179,7 @@ export class LauncherIpcService {
     if (!this.isNative) {
       return Promise.reject({
         code: 'unsupported_platform',
-        details: 'La instalación real solo está disponible en la app de escritorio Tauri.',
+        details: 'Real installation is only available in the Tauri desktop app.',
       });
     }
     const channel = new Channel<InstallProgressEvent>();
@@ -179,12 +212,20 @@ export class LauncherIpcService {
 
   getSettings(): Promise<LauncherConfig> {
     if (!this.isNative) {
+      let savedLang: string | null = null;
+      try {
+        if (typeof localStorage !== 'undefined') {
+          savedLang = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+        }
+      } catch {
+        savedLang = null;
+      }
       return Promise.resolve({
         custom_install_dir: null,
         minimize_to_tray: true,
         autostart: false,
         catalog_url_override: null,
-        language: 'es',
+        language: normalizeLanguage(savedLang),
       });
     }
     return invoke<LauncherConfig>('get_settings');
@@ -240,7 +281,7 @@ export class LauncherIpcService {
         available: false,
         current_version: '0.1.0',
         latest_version: null,
-        notes: 'Modo web de desarrollo',
+        notes: 'Browser dev preview',
         pub_date: null,
       });
     }
@@ -253,7 +294,7 @@ export class LauncherIpcService {
     if (!this.isNative) {
       return Promise.reject({
         code: 'updater_unavailable',
-        details: 'Solo disponible en la app de escritorio Tauri.',
+        details: 'Only available in the Tauri desktop app.',
       });
     }
     const channel = new Channel<LauncherUpdateProgressEvent>();
@@ -266,13 +307,13 @@ export class LauncherIpcService {
     return invoke<void>('restart_launcher');
   }
 
-  async pickDirectory(defaultPath?: string): Promise<string | null> {
+  async pickDirectory(defaultPath?: string, title = 'Select install folder'): Promise<string | null> {
     if (!this.isNative) return null;
     const selected = await openDialog({
       directory: true,
       multiple: false,
       defaultPath,
-      title: 'Seleccionar carpeta de instalación',
+      title,
     });
     return typeof selected === 'string' ? selected : null;
   }
