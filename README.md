@@ -39,14 +39,14 @@ KEOH_CATALOG_URL=http://127.0.0.1:4321 make dev
 - Todas las descargas exigen **HTTPS** (salvo `http://127.0.0.1` / `http://localhost` en desarrollo local) y validación **SHA-256** antes de extraer o ejecutar.
 - Los enlaces de donación (`funding`) y changelog proceden del catálogo firmado y se abren siempre en el navegador del sistema mediante el allowlist de `src-tauri/capabilities/default.json`.
 
-## Activar auto-actualización del Launcher (`tauri-plugin-updater`)
+## Auto-actualización del Launcher (`tauri-plugin-updater`)
 
-La integración completa ya está preparada: endpoint en `src-tauri/tauri.conf.json`, comandos Rust (`check_launcher_update`, `install_launcher_update`, `restart_launcher`), banner/progreso en la interfaz Angular y firma + generación automática de `latest.json` en `.github/workflows/release.yml`.
+La integración está **activa**: el endpoint (`https://github.com/KeoH/launcher/releases/latest/download/latest.json`) y la clave pública `plugins.updater.pubkey` están configurados en `src-tauri/tauri.conf.json`, junto con los comandos Rust (`check_launcher_update`, `install_launcher_update`, `restart_launcher`), banner/progreso en la interfaz Angular y firma + generación automática de `latest.json` en `.github/workflows/release.yml`.
 
-Solo falta configurar las claves de firma de producción:
+Para que las releases en GitHub Actions firmen los instaladores y publiquen `latest.json`, configura el secret `TAURI_SIGNING_PRIVATE_KEY` en GitHub Actions de `KeoH/launcher` con el contenido de `~/.tauri/keoh-gamesuite.key` (y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si proteges la clave con contraseña).
 
-1. Genera el par de claves de Tauri: `pnpm tauri signer generate -w ~/.tauri/keoh-gamesuite.key`
-2. Copia el contenido de `~/.tauri/keoh-gamesuite.key.pub` en `plugins.updater.pubkey` dentro de `src-tauri/tauri.conf.json`.
-3. Añade el contenido de `~/.tauri/keoh-gamesuite.key` como secret `TAURI_SIGNING_PRIVATE_KEY` en GitHub Actions de `KeoH/launcher` (y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si protegiste la clave con contraseña).
+Para rotar el par de claves:
 
-Mientras `plugins.updater.pubkey` permanezca vacío, el launcher funciona con normalidad sin registrar el plugin de actualización y `release.yml` genera instaladores sin firmar (con aviso).
+1. Genera un nuevo par con `pnpm tauri signer generate -w ~/.tauri/keoh-gamesuite.key`.
+2. Reemplaza `plugins.updater.pubkey` en `src-tauri/tauri.conf.json` con el contenido de `~/.tauri/keoh-gamesuite.key.pub`.
+3. Actualiza el secret `TAURI_SIGNING_PRIVATE_KEY` en GitHub Actions (y `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` si aplica).
