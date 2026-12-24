@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LauncherIpcService } from '../ipc/launcher-ipc.service';
 import type {
   CatalogFetchResult,
   InstalledApp,
   InstallProgressEvent,
+  LauncherConfig,
   LauncherUpdateProgressEvent,
 } from '../models/launcher.models';
 import { LauncherStore } from './launcher.store';
@@ -23,8 +24,15 @@ function makeMockIpc(overrides: Partial<LauncherIpcService> = {}) {
           id: 'spritarium',
           name: 'Spritarium',
           tagline: 'Pixel art studio',
-          description: 'desc',
-          category: 'Arte 2D',
+          description: 'English pixel art description',
+          category: '2D Art',
+          i18n: {
+            es: {
+              tagline: 'Estudio de pixel art',
+              description: 'Descripción de pixel art en español',
+              category: 'Arte 2D',
+            },
+          },
           latest_version: '0.2.0',
           min_launcher_version: '0.1.0',
           changelog_url: 'https://github.com/KeoH/Spritarium/releases',
@@ -44,8 +52,15 @@ function makeMockIpc(overrides: Partial<LauncherIpcService> = {}) {
           id: 'celari',
           name: 'Celari',
           tagline: 'Vector animation studio',
-          description: 'desc',
-          category: 'Animación Vectorial',
+          description: 'English vector description',
+          category: 'Vector Animation',
+          i18n: {
+            es: {
+              tagline: 'Estudio de animación vectorial',
+              description: 'Descripción vectorial en español',
+              category: 'Animación Vectorial',
+            },
+          },
           latest_version: '0.1.0',
           min_launcher_version: '0.1.0',
           changelog_url: 'https://github.com/KeoH/celari/releases',
@@ -85,8 +100,9 @@ function makeMockIpc(overrides: Partial<LauncherIpcService> = {}) {
       minimize_to_tray: true,
       autostart: false,
       catalog_url_override: null,
-      language: 'es',
+      language: 'en',
     }),
+    updateSettings: vi.fn((cfg: LauncherConfig) => Promise.resolve(cfg)),
     getCacheStats: vi.fn().mockResolvedValue({
       downloads_bytes: 0,
       icons_bytes: 0,
@@ -123,6 +139,12 @@ function makeMockIpc(overrides: Partial<LauncherIpcService> = {}) {
 }
 
 describe('LauncherStore', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    document.documentElement.lang = 'en';
+    TestBed.resetTestingModule();
+  });
+
   it('initializes catalog, detects update_available, and filters apps', async () => {
     const mockIpc = makeMockIpc();
     TestBed.configureTestingModule({
@@ -225,7 +247,47 @@ describe('LauncherStore', () => {
     expect(store.updaterMessage()).toBeNull();
 
     await store.checkLauncherUpdate();
+    expect(store.updaterMessage()).toContain('auto-updater');
+  });
+
+  it('switches language reactively across catalog metadata, search, and updater messages', async () => {
+    const mockIpc = makeMockIpc({
+      checkLauncherUpdate: vi
+        .fn()
+        .mockRejectedValue({ code: 'updater_unavailable', details: 'missing pubkey' }),
+    });
+    TestBed.configureTestingModule({
+      providers: [LauncherStore, { provide: LauncherIpcService, useValue: mockIpc }],
+    });
+    const store = TestBed.inject(LauncherStore);
+    await store.initialize();
+
+    expect(store.i18n.language()).toBe('en');
+    expect(store.apps().find((a) => a.app.id === 'spritarium')?.tagline).toBe('Pixel art studio');
+    expect(store.apps().find((a) => a.app.id === 'spritarium')?.description).toBe(
+      'English pixel art description',
+    );
+    expect(store.apps().find((a) => a.app.id === 'spritarium')?.category).toBe('2D Art');
+
+    await store.checkLauncherUpdate();
+    expect(store.updaterMessage()).toContain('auto-updater');
+
+    await store.setLanguage('es');
+    expect(mockIpc.updateSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ language: 'es' }),
+    );
+    expect(store.i18n.language()).toBe('es');
+    expect(store.apps().find((a) => a.app.id === 'spritarium')?.tagline).toBe(
+      'Estudio de pixel art',
+    );
+    expect(store.apps().find((a) => a.app.id === 'spritarium')?.description).toBe(
+      'Descripción de pixel art en español',
+    );
+    expect(store.apps().find((a) => a.app.id === 'spritarium')?.category).toBe('Arte 2D');
     expect(store.updaterMessage()).toContain('auto-actualizador');
+
+    store.searchQuery.set('animación vectorial');
+    expect(store.filteredApps().map((a) => a.app.id)).toEqual(['celari']);
   });
 
   it('tracks launcher update download progress, marks ready to restart, and restarts', async () => {

@@ -31,6 +31,16 @@ pub struct ArtifactMeta {
     pub executable: String,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CatalogAppLocale {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tagline: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct CatalogApp {
     pub id: String,
@@ -38,6 +48,8 @@ pub struct CatalogApp {
     pub tagline: String,
     pub description: String,
     pub category: String,
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub i18n: HashMap<String, CatalogAppLocale>,
     pub latest_version: String,
     pub min_launcher_version: String,
     pub changelog_url: String,
@@ -46,6 +58,25 @@ pub struct CatalogApp {
     #[serde(default)]
     pub funding: Vec<FundingLink>,
     pub artifacts: HashMap<String, ArtifactMeta>,
+}
+
+impl CatalogApp {
+    pub fn localized_tagline(&self, lang: &str) -> &str {
+        self.i18n
+            .get(lang)
+            .and_then(|l| l.tagline.as_deref())
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&self.tagline)
+    }
+}
+
+pub fn normalize_language(lang: &str) -> &'static str {
+    let lower = lang.trim().to_ascii_lowercase();
+    if lower.starts_with("es") { "es" } else { "en" }
+}
+
+fn default_language() -> String {
+    "en".to_string()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -98,6 +129,7 @@ pub struct LauncherConfig {
     pub minimize_to_tray: bool,
     pub autostart: bool,
     pub catalog_url_override: Option<String>,
+    #[serde(default = "default_language")]
     pub language: String,
 }
 
@@ -108,7 +140,7 @@ impl Default for LauncherConfig {
             minimize_to_tray: true,
             autostart: false,
             catalog_url_override: None,
-            language: "es".to_string(),
+            language: default_language(),
         }
     }
 }
@@ -169,4 +201,58 @@ pub enum LauncherUpdateProgressEvent {
     },
     Installing,
     Completed,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn default_config_uses_english_language() {
+        assert_eq!(LauncherConfig::default().language, "en");
+    }
+
+    #[test]
+    fn normalize_language_defaults_to_english() {
+        assert_eq!(normalize_language("en"), "en");
+        assert_eq!(normalize_language("EN-us"), "en");
+        assert_eq!(normalize_language("es"), "es");
+        assert_eq!(normalize_language("  es-ES "), "es");
+        assert_eq!(normalize_language("fr"), "en");
+        assert_eq!(normalize_language(""), "en");
+    }
+
+    #[test]
+    fn catalog_app_deserializes_with_and_without_i18n() {
+        let base_json = json!({
+            "id": "spritarium",
+            "name": "Spritarium",
+            "tagline": "Pixel art studio",
+            "description": "English description",
+            "category": "2D Art",
+            "latest_version": "0.1.0",
+            "min_launcher_version": "0.1.0",
+            "changelog_url": "https://example.com/releases",
+            "user_data_identifier": "com.spritarium.studio",
+            "icon": { "url": "", "sha256": "" },
+            "artifacts": {}
+        });
+
+        let without_i18n: CatalogApp = serde_json::from_value(base_json.clone()).unwrap();
+        assert!(without_i18n.i18n.is_empty());
+        assert_eq!(without_i18n.localized_tagline("es"), "Pixel art studio");
+
+        let mut with_i18n_json = base_json;
+        with_i18n_json["i18n"] = json!({
+            "es": {
+                "tagline": "Estudio de pixel art",
+                "description": "Descripción en español",
+                "category": "Arte 2D"
+            }
+        });
+        let with_i18n: CatalogApp = serde_json::from_value(with_i18n_json).unwrap();
+        assert_eq!(with_i18n.localized_tagline("es"), "Estudio de pixel art");
+        assert_eq!(with_i18n.localized_tagline("en"), "Pixel art studio");
+    }
 }

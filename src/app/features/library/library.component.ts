@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { I18nService } from '../../core/i18n/i18n.service';
 import type { AppCardViewModel, InstallProgressEvent } from '../../core/models/launcher.models';
 import { LauncherStore } from '../../core/state/launcher.store';
 import { formatBytes, formatSpeed } from '../../core/utils/semver';
@@ -10,10 +11,10 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
       <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
           <h1 class="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
-            Biblioteca
+            {{ i18n.t('library.title') }}
           </h1>
           <p class="text-[12px] text-[var(--text-secondary)] mt-0.5">
-            Instala, actualiza y abre las aplicaciones portables de KeoH Game Suite.
+            {{ i18n.t('library.subtitle') }}
           </p>
         </div>
 
@@ -24,7 +25,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
           (click)="store.refreshCatalog(true)"
         >
           <span [class.animate-spin]="store.isLoadingCatalog()">↻</span>
-          <span>{{ store.isLoadingCatalog() ? 'Actualizando…' : 'Comprobar catálogo' }}</span>
+          <span>{{ store.isLoadingCatalog() ? i18n.t('library.updating') : i18n.t('library.checkCatalog') }}</span>
         </button>
       </div>
 
@@ -36,7 +37,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
 
       @if (!store.isNative) {
         <div class="mb-5 p-3 rounded-[var(--radius-md)] bg-[var(--info-dim)] border border-[var(--info-border)] text-[12px] text-sky-200">
-          Vista previa en navegador con datos mock. Ejecuta <code class="font-mono text-sky-100">make dev</code> para usar Tauri, firma Ed25519 e instalaciones reales.
+          {{ i18n.t('library.webPreviewPrefix') }} <code class="font-mono text-sky-100">make dev</code> {{ i18n.t('library.webPreviewSuffix') }}
         </div>
       }
 
@@ -49,7 +50,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
             [class]="store.activeFilter() === 'all' ? 'bg-[var(--bg-surface-active)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
             (click)="store.activeFilter.set('all')"
           >
-            Todas ({{ store.apps().length }})
+            {{ i18n.t('library.filterAll', { count: store.apps().length }) }}
           </button>
           <button
             type="button"
@@ -57,7 +58,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
             [class]="store.activeFilter() === 'installed' ? 'bg-[var(--bg-surface-active)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
             (click)="store.activeFilter.set('installed')"
           >
-            Instaladas ({{ store.installedCount() }})
+            {{ i18n.t('library.filterInstalled', { count: store.installedCount() }) }}
           </button>
           <button
             type="button"
@@ -65,15 +66,15 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
             [class]="store.activeFilter() === 'updates' ? 'bg-[var(--bg-surface-active)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'"
             (click)="store.activeFilter.set('updates')"
           >
-            Actualizaciones ({{ store.updatesCount() }})
+            {{ i18n.t('library.filterUpdates', { count: store.updatesCount() }) }}
           </button>
         </div>
 
         <label class="relative block w-full sm:w-64">
-          <span class="sr-only">Buscar aplicación</span>
+          <span class="sr-only">{{ i18n.t('library.searchLabel') }}</span>
           <input
             type="search"
-            placeholder="Buscar app o categoría…"
+            [placeholder]="i18n.t('library.searchPlaceholder')"
             class="w-full px-3 py-1.5 rounded-[var(--radius-sm)] bg-[var(--bg-input)] border border-[var(--border-subtle)] text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] outline-none"
             [value]="store.searchQuery()"
             (input)="store.searchQuery.set($any($event.target).value)"
@@ -84,7 +85,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
       <!-- Grid -->
       @if (store.filteredApps().length === 0) {
         <div class="p-10 text-center rounded-[var(--radius-lg)] bg-[var(--bg-panel)] border border-[var(--border-subtle)] text-[var(--text-secondary)]">
-          No hay aplicaciones que coincidan con el filtro actual.
+          {{ i18n.t('library.emptyState') }}
         </div>
       } @else {
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -114,11 +115,11 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       {{ vm.app.name }}
                     </button>
                     <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[var(--bg-surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)]">
-                      {{ vm.app.category }}
+                      {{ vm.category }}
                     </span>
                   </div>
                   <p class="text-[12px] text-[var(--text-secondary)] mt-0.5 line-clamp-2">
-                    {{ vm.app.tagline }}
+                    {{ vm.tagline }}
                   </p>
                 </div>
               </div>
@@ -129,7 +130,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                   <span>v{{ vm.app.latest_version }}</span>
                   @if (vm.state.kind === 'installed') {
                     <span class="font-sans px-1.5 py-0.5 rounded bg-[var(--emerald-dim)] text-[var(--emerald)] border border-[var(--emerald-border)]">
-                      Instalada
+                      {{ i18n.t('library.statusInstalled') }}
                     </span>
                   } @else if (vm.state.kind === 'update_available') {
                     <span class="font-sans px-1.5 py-0.5 rounded bg-[var(--amber-dim)] text-[var(--amber)] border border-[var(--amber-border)]">
@@ -172,7 +173,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       [disabled]="!vm.artifact"
                       (click)="store.installOrUpdate(vm.app.id)"
                     >
-                      {{ vm.artifact ? 'Instalar' : 'No disponible' }}
+                      {{ vm.artifact ? i18n.t('library.actionInstall') : i18n.t('library.actionUnavailable') }}
                     </button>
                   }
                   @case ('installed') {
@@ -181,7 +182,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       class="flex-1 px-3 py-1.5 rounded-[var(--radius-sm)] text-[12px] font-medium bg-[var(--emerald-dim)] hover:bg-emerald-400/25 text-[var(--emerald)] border border-[var(--emerald-border)] transition-colors"
                       (click)="store.launch(vm.app.id)"
                     >
-                      Abrir
+                      {{ i18n.t('library.actionOpen') }}
                     </button>
                   }
                   @case ('update_available') {
@@ -190,7 +191,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       class="flex-1 px-3 py-1.5 rounded-[var(--radius-sm)] text-[12px] font-medium bg-[var(--amber)] hover:bg-amber-400 text-[#0b0e14] transition-colors"
                       (click)="store.installOrUpdate(vm.app.id)"
                     >
-                      Actualizar
+                      {{ i18n.t('library.actionUpdate') }}
                     </button>
                   }
                   @case ('busy') {
@@ -199,7 +200,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       class="flex-1 px-3 py-1.5 rounded-[var(--radius-sm)] text-[12px] font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-subtle)] transition-colors"
                       (click)="store.cancelTask(vm.app.id)"
                     >
-                      Cancelar
+                      {{ i18n.t('library.actionCancel') }}
                     </button>
                   }
                   @case ('error') {
@@ -208,7 +209,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       class="flex-1 px-3 py-1.5 rounded-[var(--radius-sm)] text-[12px] font-medium bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] text-[var(--text-primary)] border border-[var(--border-strong)] transition-colors"
                       (click)="store.installOrUpdate(vm.app.id)"
                     >
-                      {{ vm.state.canRetryInstallOnly ? 'Reintentar instalación' : 'Reintentar' }}
+                      {{ vm.state.canRetryInstallOnly ? i18n.t('library.actionRetryInstall') : i18n.t('library.actionRetry') }}
                     </button>
                   }
                 }
@@ -216,7 +217,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                 <button
                   type="button"
                   class="px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] transition-colors"
-                  [attr.aria-label]="'Más acciones para ' + vm.app.name"
+                  [attr.aria-label]="i18n.t('library.moreActionsAria', { name: vm.app.name })"
                   [attr.popovertarget]="'app-actions-' + vm.app.id"
                 >
                   ⋯
@@ -233,14 +234,14 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                       class="w-full text-left px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                       (click)="openDetailAndHide(vm)"
                     >
-                      Ver ficha y detalles
+                      {{ i18n.t('library.menuDetails') }}
                     </button>
                     <button
                       type="button"
                       class="w-full text-left px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                       (click)="store.openExternalUrl(vm.app.changelog_url)"
                     >
-                      Notas de versión ↗
+                      {{ i18n.t('library.menuReleaseNotes') }}
                     </button>
                     @if (vm.installed) {
                       <button
@@ -248,14 +249,14 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
                         class="w-full text-left px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12px] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                         (click)="store.openFolder(vm.app.id)"
                       >
-                        Abrir carpeta de instalación
+                        {{ i18n.t('library.menuOpenFolder') }}
                       </button>
                       <button
                         type="button"
                         class="w-full text-left px-2.5 py-1.5 rounded-[var(--radius-sm)] text-[12px] text-[var(--danger)] hover:bg-[var(--danger-dim)]"
                         (click)="store.requestUninstall(vm.app)"
                       >
-                        Desinstalar…
+                        {{ i18n.t('library.menuUninstall') }}
                       </button>
                     }
                   </div>
@@ -270,6 +271,7 @@ import { formatBytes, formatSpeed } from '../../core/utils/semver';
 })
 export class LibraryComponent {
   protected readonly store = inject(LauncherStore);
+  protected readonly i18n = inject(I18nService);
   protected readonly formatBytes = formatBytes;
 
   protected accentFor(id: string): string {
@@ -290,15 +292,15 @@ export class LibraryComponent {
   protected stageLabel(event: InstallProgressEvent): string {
     switch (event.stage) {
       case 'downloading':
-        return `Descargando… ${formatSpeed(event.bytes_per_sec)}`;
+        return this.i18n.t('library.stageDownloading', { speed: formatSpeed(event.bytes_per_sec) });
       case 'verifying':
-        return 'Verificando SHA-256…';
+        return this.i18n.t('library.stageVerifying');
       case 'extracting':
-        return 'Preparando versión…';
+        return this.i18n.t('library.stageExtracting');
       case 'creating_shortcuts':
-        return 'Creando acceso directo…';
+        return this.i18n.t('library.stageShortcuts');
       default:
-        return 'Procesando…';
+        return this.i18n.t('library.stageProcessing');
     }
   }
 

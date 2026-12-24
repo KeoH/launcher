@@ -88,18 +88,26 @@ impl PlatformInstaller for LinuxInstaller {
         let icon_line = icon_path
             .map(|p| format!("Icon={}\n", p.to_string_lossy()))
             .unwrap_or_default();
+        let comment_es_line = app
+            .i18n
+            .get("es")
+            .and_then(|l| l.tagline.as_deref())
+            .filter(|s| !s.is_empty())
+            .map(|tagline| format!("Comment[es]={tagline}\n"))
+            .unwrap_or_default();
 
         let content = format!(
             "[Desktop Entry]\n\
              Type=Application\n\
              Name={}\n\
              Comment={}\n\
+             {}\
              Exec=\"{}\"\n\
              {}\
              Terminal=false\n\
              Categories=Game;Graphics;Development;\n\
              StartupWMClass={}\n",
-            app.name, app.tagline, exe_escaped, icon_line, app.user_data_identifier
+            app.name, app.tagline, comment_es_line, exe_escaped, icon_line, app.user_data_identifier
         );
 
         atomic_write(&desktop_path, content.as_bytes())?;

@@ -1,6 +1,6 @@
 use crate::error::LauncherError;
 use crate::fs_utils::atomic_write;
-use crate::models::LauncherConfig;
+use crate::models::{LauncherConfig, normalize_language};
 use std::path::{Path, PathBuf};
 
 pub const DEFAULT_CATALOG_BASE_URL: &str = "https://keoh.github.io/suite-catalog";
@@ -14,7 +14,9 @@ pub fn load_config(data_dir: &Path) -> LauncherConfig {
     let Ok(raw) = std::fs::read_to_string(path) else {
         return LauncherConfig::default();
     };
-    serde_json::from_str(&raw).unwrap_or_default()
+    let mut cfg: LauncherConfig = serde_json::from_str(&raw).unwrap_or_default();
+    cfg.language = normalize_language(&cfg.language).to_string();
+    cfg
 }
 
 pub fn save_config(data_dir: &Path, config: &LauncherConfig) -> Result<(), LauncherError> {
