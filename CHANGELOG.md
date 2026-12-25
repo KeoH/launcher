@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.1](https://github.com/KeoH/launcher/compare/v0.2.0...v0.2.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* ubuntu installer fix ([9bad535](https://github.com/KeoH/launcher/commit/9bad53572b0753e8945e221777df2742a2fddc84))
+* ubuntu installer fix ([f497ff7](https://github.com/KeoH/launcher/commit/f497ff76a4f24c66125e6c74241d3d906eee17a1))
+
 ## [0.2.0](https://github.com/KeoH/launcher/compare/v0.1.0...v0.2.0) (2026-12-24)
 
 
