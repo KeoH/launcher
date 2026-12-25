@@ -54,22 +54,58 @@ fn is_updater_configured(config: &tauri::Config) -> bool {
 const APP_ID: &str = "dev.fmanzano.gamesuite";
 #[cfg(target_os = "linux")]
 const APP_ICON_PNG: &[u8] = include_bytes!("../icons/icon.png");
+#[cfg(target_os = "linux")]
+const SYSTEM_DESKTOP_FILENAMES: &[&str] = &[
+    "dev.fmanzano.gamesuite.desktop",
+    "KeoH Game Suite.desktop",
+    "keoh-game-suite-launcher.desktop",
+];
 
 #[cfg(target_os = "linux")]
-fn ensure_linux_desktop_entry() {
-    let data_home = std::env::var("XDG_DATA_HOME")
-        .ok()
-        .map(|s| s.trim().to_string())
+fn system_application_dirs(xdg_data_dirs: Option<&str>, data_home: Option<&Path>) -> Vec<PathBuf> {
+    let raw = xdg_data_dirs
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or("/usr/local/share:/usr/share");
+
+    raw.split(':')
+        .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+        .filter(|dir| data_home != Some(dir.as_path()))
+        .map(|dir| dir.join("applications"))
+        .collect()
+}
 
-    let exe_path = std::env::var_os("APPIMAGE")
-        .map(PathBuf::from)
-        .or_else(|| std::env::current_exe().ok());
+#[cfg(target_os = "linux")]
+fn has_system_desktop_entry(system_app_dirs: &[PathBuf]) -> bool {
+    system_app_dirs.iter().any(|dir| {
+        SYSTEM_DESKTOP_FILENAMES
+            .iter()
+            .any(|name| dir.join(name).exists())
+    })
+}
+
+#[cfg(target_os = "linux")]
+fn ensure_linux_desktop_entry_with(
+    system_app_dirs: &[PathBuf],
+    data_home: Option<PathBuf>,
+    exe_path: Option<PathBuf>,
+) -> bool {
+    if has_system_desktop_entry(system_app_dirs) {
+        if let Some(data_home) = data_home {
+            let user_desktop_path = data_home
+                .join("applications")
+                .join(format!("{APP_ID}.desktop"));
+            if user_desktop_path.exists() && std::fs::remove_file(&user_desktop_path).is_ok() {
+                return true;
+            }
+        }
+        return false;
+    }
 
     let (Some(data_home), Some(exe_path)) = (data_home, exe_path) else {
-        return;
+        return false;
     };
 
     let icon_dir = data_home.join("icons/hicolor/512x512/apps");
@@ -99,7 +135,33 @@ fn ensure_linux_desktop_entry() {
 
     let desktop_path = apps_dir.join(format!("{APP_ID}.desktop"));
     if std::fs::read_to_string(&desktop_path).ok().as_deref() != Some(content.as_str()) {
-        let _ = std::fs::write(&desktop_path, content);
+        return std::fs::write(&desktop_path, content).is_ok();
+    }
+
+    false
+}
+
+#[cfg(target_os = "linux")]
+fn ensure_linux_desktop_entry() {
+    let data_home = std::env::var("XDG_DATA_HOME")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
+
+    let exe_path = std::env::var_os("APPIMAGE")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_exe().ok());
+
+    let xdg_data_dirs = std::env::var("XDG_DATA_DIRS").ok();
+    let system_app_dirs =
+        system_application_dirs(xdg_data_dirs.as_deref(), data_home.as_deref());
+
+    if ensure_linux_desktop_entry_with(&system_app_dirs, data_home.clone(), exe_path)
+        && let Some(data_home) = data_home
+    {
+        installer::linux::refresh_desktop_database(&data_home.join("applications"));
     }
 }
 
@@ -349,6 +411,8 @@ async fn uninstall_app(
     if let Some(shortcut) = installed.shortcut_path.as_deref() {
         let _ = installer.remove_shortcut(Path::new(shortcut));
     }
+    #[cfg(target_os = "linux")]
+    installer::linux::remove_residual_shortcuts(&app_id, &installed.user_data_identifier);
 
     if let Some(app_root) = install_dir.parent()
         && app_root.exists()
@@ -636,7 +700,11 @@ pub fn run() {
             let cfg = config::load_config(&data_dir);
             let mut reg = registry::load_registry(&data_dir);
             let removed = registry::reconcile_on_disk(&mut reg);
-            if !removed.is_empty() {
+            #[cfg(target_os = "linux")]
+            let migrated = installer::linux::migrate_legacy_shortcuts(&mut reg);
+            #[cfg(not(target_os = "linux"))]
+            let migrated = false;
+            if !removed.is_empty() || migrated {
                 let _ = registry::save_registry(&data_dir, &reg);
             }
 
@@ -727,5 +795,108 @@ mod tests {
 
         plugins.insert("updater".to_string(), json!({ "pubkey": "dW50cnVzdGVk" }));
         assert!(has_updater_pubkey(&plugins));
+    }
+
+    #[cfg(target_os = "linux")]
+    mod linux_desktop_entry {
+        use super::super::{
+            APP_ID, ensure_linux_desktop_entry_with, system_application_dirs,
+        };
+        use std::path::{Path, PathBuf};
+
+        #[test]
+        fn system_application_dirs_defaults_and_excludes_data_home() {
+            assert_eq!(
+                system_application_dirs(None, None),
+                vec![
+                    PathBuf::from("/usr/local/share/applications"),
+                    PathBuf::from("/usr/share/applications"),
+                ]
+            );
+            assert_eq!(
+                system_application_dirs(
+                    Some("/home/user/.local/share:/usr/share: :/opt/share"),
+                    Some(Path::new("/home/user/.local/share"))
+                ),
+                vec![
+                    PathBuf::from("/usr/share/applications"),
+                    PathBuf::from("/opt/share/applications"),
+                ]
+            );
+        }
+
+        #[test]
+        fn skips_and_removes_user_entry_when_system_package_entry_exists() {
+            let dir = tempfile::tempdir().unwrap();
+            let sys_apps = dir.path().join("sys/applications");
+            let data_home = dir.path().join("data");
+            let user_apps = data_home.join("applications");
+            std::fs::create_dir_all(&sys_apps).unwrap();
+            std::fs::create_dir_all(&user_apps).unwrap();
+
+            std::fs::write(sys_apps.join("KeoH Game Suite.desktop"), b"system").unwrap();
+            let stale_user_desktop = user_apps.join(format!("{APP_ID}.desktop"));
+            std::fs::write(&stale_user_desktop, b"stale").unwrap();
+
+            let changed = ensure_linux_desktop_entry_with(
+                &[sys_apps],
+                Some(data_home.clone()),
+                Some(PathBuf::from("/usr/bin/keoh-game-suite-launcher")),
+            );
+            assert!(changed);
+            assert!(!stale_user_desktop.exists());
+            assert!(!data_home.join("icons").exists());
+        }
+
+        #[test]
+        fn skips_creation_when_system_app_id_entry_exists() {
+            let dir = tempfile::tempdir().unwrap();
+            let sys_apps = dir.path().join("sys/applications");
+            let data_home = dir.path().join("data");
+            std::fs::create_dir_all(&sys_apps).unwrap();
+            std::fs::write(sys_apps.join(format!("{APP_ID}.desktop")), b"system").unwrap();
+
+            let changed = ensure_linux_desktop_entry_with(
+                &[sys_apps],
+                Some(data_home.clone()),
+                Some(PathBuf::from("/usr/bin/keoh-game-suite-launcher")),
+            );
+            assert!(!changed);
+            assert!(!data_home.join("applications").exists());
+        }
+
+        #[test]
+        fn creates_user_entry_and_icon_when_no_system_entry_exists() {
+            let dir = tempfile::tempdir().unwrap();
+            let sys_apps = dir.path().join("sys/applications");
+            let data_home = dir.path().join("data");
+            std::fs::create_dir_all(&sys_apps).unwrap();
+
+            let exe = PathBuf::from("/tmp/KeoH.AppImage");
+            let changed = ensure_linux_desktop_entry_with(
+                &[sys_apps.clone()],
+                Some(data_home.clone()),
+                Some(exe.clone()),
+            );
+            assert!(changed);
+            let desktop_path = data_home.join("applications").join(format!("{APP_ID}.desktop"));
+            let icon_path = data_home
+                .join("icons/hicolor/512x512/apps")
+                .join(format!("{APP_ID}.png"));
+            assert!(desktop_path.exists());
+            assert!(icon_path.exists());
+            assert!(
+                std::fs::read_to_string(&desktop_path)
+                    .unwrap()
+                    .contains(&format!("Exec=\"{}\"", exe.display()))
+            );
+
+            // Second call with identical contents makes no changes.
+            assert!(!ensure_linux_desktop_entry_with(
+                &[sys_apps],
+                Some(data_home),
+                Some(exe),
+            ));
+        }
     }
 }
